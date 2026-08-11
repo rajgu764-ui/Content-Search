@@ -71,9 +71,14 @@ async def test_start_registers_user_and_shows_home():
         mock_db = AsyncMock()
         mock_get_db.return_value = mock_db
         await cmd_start(msg)
-    assert msg.answer.called
-    text = msg.answer.call_args[0][0] if msg.answer.call_args[0] else ""
-    assert "Welcome" in text
+    # START_IMAGE may be a real URL (default placeholder); in that case the
+    # home screen is sent as a photo and msg.answer is never invoked.
+    if msg.answer_photo.called:
+        caption = msg.answer_photo.call_args[1].get("caption", "")
+    else:
+        caption = msg.answer.call_args[0][0] if msg.answer.call_args[0] else ""
+    assert msg.answer.called or msg.answer_photo.called
+    assert "Welcome" in caption
 
 
 # ---------------------------------------------------------------------------
@@ -149,9 +154,16 @@ async def test_verify_status_unverified():
                                                      "expires_at": None}), \
          patch("app.handlers.verification.log_event", new_callable=AsyncMock):
         await verify_status(cb)
-
-    assert cb.message.edit_text.called
-    assert "🔴 None" in cb.message.edit_text.call_args[0][0]
+    # VERIFICATION_IMAGE may be a real URL (default placeholder); in that case
+    # the status screen is sent as a photo via send_photo instead of edit_text.
+    if cb.bot.send_photo.called:
+        caption = cb.bot.send_photo.call_args[1].get("caption", "")
+    elif cb.message.edit_text.called:
+        caption = cb.message.edit_text.call_args[0][0]
+    else:
+        caption = cb.message.answer.call_args[0][0]
+    assert cb.bot.send_photo.called or cb.message.edit_text.called or cb.message.answer.called
+    assert "🔴 None" in caption
 
 
 # ---------------------------------------------------------------------------

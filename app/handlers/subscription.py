@@ -5,6 +5,7 @@ from __future__ import annotations
 from aiogram import Router, F
 from aiogram.types import CallbackQuery
 
+from app.config import PREMIUM_LOG_CHANNEL
 from app.database.mongodb import get_db
 from app.database.repositories.access import grant_subscription, remove_subscription
 from app.database.repositories.misc import build_audit_entry, log_audit
@@ -36,6 +37,19 @@ async def sub_grant(callback: CallbackQuery) -> None:
     await callback.answer(f"📢 Subscription granted to {target_id}.", show_alert=True)
     await callback.message.edit_text("👥 <b>USER MANAGEMENT</b>",
                                      reply_markup=users_management_keyboard())
+
+    if PREMIUM_LOG_CHANNEL:
+        try:
+            await callback.bot.send_message(
+                PREMIUM_LOG_CHANNEL,
+                f"💎 <b>Subscription granted</b>\n"
+                f"👤 User: <code>{target_id}</code>\n"
+                f"👑 Granted by: <code>{callback.from_user.id}</code>\n"
+                f"⏳ Duration: {seconds}s (0 = permanent)",
+                parse_mode="HTML",
+            )
+        except Exception:  # noqa: BLE001
+            pass
 
 
 @router.callback_query(F.data.startswith("admin:users:sub:revoke:"))

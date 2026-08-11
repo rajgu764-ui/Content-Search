@@ -66,6 +66,28 @@ POLLING_DROP_PENDING_UPDATES: bool = _env_bool("POLLING_DROP_PENDING_UPDATES", T
 # Required channel subscription (user must join these channels)
 REQUIRED_CHANNEL_IDS: list[int] = _env_list("REQUIRED_CHANNEL_IDS")
 
+# When true, users must also hold a manual admin-granted subscription
+# (in addition to joining required channels and verifying) to access files.
+# When false, joining the required channels + 24h verification is enough.
+MANDATORY_SUBSCRIPTION_ENABLED: bool = _env_bool("MANDATORY_SUBSCRIPTION_ENABLED", False)
+
+# Dedicated channels (optional; used for logging, auth and indexing)
+#   AUTH_CHANNEL   - channel user must join before receiving files
+#   BIN_CHANNEL    - channel where uploaded files are stored / dumped (indexer)
+#   LOG_CHANNEL    - general bot activity / request logs
+#   PREMIUM_LOG_CHANNEL  - premium / paid subscription event logs
+#   VERIFIED_LOG_CHANNEL - verification completion event logs
+AUTH_CHANNEL: int = _env_int("AUTH_CHANNEL", 0)
+BIN_CHANNEL: int = _env_int("BIN_CHANNEL", 0)
+LOG_CHANNEL: int = _env_int("LOG_CHANNEL", 0)
+PREMIUM_LOG_CHANNEL: int = _env_int("PREMIUM_LOG_CHANNEL", 0)
+VERIFIED_LOG_CHANNEL: int = _env_int("VERIFIED_LOG_CHANNEL", 0)
+
+# Telegram client API credentials (required when using a User/MTProto client
+# for channel indexing or restricted-file forwarding; leave empty if unused)
+API_ID: int = _env_int("API_ID", 0)
+API_HASH: str = _env("API_HASH", "")
+
 # ---------------------------------------------------------------------------
 # MongoDB
 # ---------------------------------------------------------------------------

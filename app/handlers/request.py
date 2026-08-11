@@ -2,11 +2,14 @@
 
 from __future__ import annotations
 
+from datetime import datetime, timezone
+
 from aiogram import Router, F
 from aiogram.types import CallbackQuery, Message
 
+from app.config import LOG_CHANNEL
 from app.database.mongodb import get_db
-from app.database.repositories.misc import fulfill_request, get_pending_requests, get_user_requests
+from app.database.repositories.misc import fulfill_request, get_pending_requests, get_user_requests, log_event
 from app.keyboards.main import home_keyboard
 
 router = Router(name="request")
@@ -24,6 +27,44 @@ async def request_content(callback: CallbackQuery) -> None:
         f"Suggestion: <b>{query_text}</b>",
         parse_mode="HTML",
     )
+
+
+@router.message(F.text)
+async def submit_request(message: Message) -> None:
+    """Capture the requested content name while the user is in request mode."""
+    from app.services.redis_service import get_session, clear_session
+    if not await get_session(message.from_user.id, "awaiting_request"):
+        return
+    await clear_session(message.from_user.id, "awaiting_request")
+    title = message.text.strip()
+    if not title:
+        await message.answer("❌ Request cancelled — empty title.")
+        return
+    db = await get_db()
+    await db.requests.insert_one({
+        "title": title,
+        "user_id": message.from_user.id,
+        "username": message.from_user.username or "",
+        "created_at": datetime.now(timezone.utc),
+        "fulfilled": False,
+    })
+    await log_event(db, "request", user_id=message.from_user.id,
+                    details={"title": title, "source": "inline_hint"})
+    await message.answer(f"✅ Your request for <b>{title}</b> was recorded. "
+                         f"An admin will be notified.", parse_mode="HTML")
+
+    if LOG_CHANNEL:
+        try:
+            await message.bot.send_message(
+                LOG_CHANNEL,
+                f"📬 <b>New content request</b>\n"
+                f"🎬 Title: {title}\n"
+                f"👤 User: <code>{message.from_user.id}</code> "
+                f"(<a href='tg://user?id={message.from_user.id}'>profile</a>)",
+                parse_mode="HTML",
+            )
+        except Exception:  # noqa: BLE001
+            pass
 
 
 @router.callback_query(F.data.startswith("admin:requests"))

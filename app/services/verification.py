@@ -8,7 +8,8 @@ from __future__ import annotations
 from datetime import datetime, timezone
 
 from app.config import (SHORTENER_API_KEY, SHORTENER_API_URL,
-                        VERIFICATION_DURATION_SECONDS, VERIFICATION_TOKEN_TTL_SECONDS)
+                        VERIFICATION_DURATION_SECONDS, VERIFICATION_TOKEN_TTL_SECONDS,
+                        VERIFIED_LOG_CHANNEL)
 from app.database.mongodb import get_db
 from app.database.repositories.access import get_verification, grant_verification, reset_verification
 from app.services.redis_service import (check_rate_limit, consume_verification_token,
@@ -100,6 +101,23 @@ async def complete_verification(token: str, signature: str) -> dict:
         reason="api_verification",
     )
     logger.info("Verification completed for user %s via token %s", data["user_id"], token[:8])
+
+    # Optional log to the verified-log Telegram channel
+    if VERIFIED_LOG_CHANNEL:
+        try:
+            from aiogram import Bot
+            from app.config import BOT_TOKEN
+            bot = Bot(token=BOT_TOKEN)
+            await bot.send_message(
+                VERIFIED_LOG_CHANNEL,
+                (f"✅ <b>Verification completed</b>\n"
+                 f"👤 User: <code>{data['user_id']}</code>\n"
+                 f"⏳ Duration: {VERIFICATION_DURATION_SECONDS // 3600}h"),
+            )
+            await bot.session.close()
+        except Exception:  # noqa: BLE001
+            logger.exception("Failed to notify verified-log channel")
+
     return {"ok": True}
 
 

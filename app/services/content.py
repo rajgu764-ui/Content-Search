@@ -16,7 +16,7 @@ from datetime import datetime, timezone
 from aiogram import Bot
 from aiogram.exceptions import TelegramBadRequest
 
-from app.config import REQUIRED_CHANNEL_IDS
+from app.config import (MANDATORY_SUBSCRIPTION_ENABLED, REQUIRED_CHANNEL_IDS)
 from app.database.repositories.access import (get_required_channels, get_subscription,
                                               get_verification)
 from app.database.repositories.content import get_file
@@ -83,9 +83,9 @@ async def check_access(db, bot: Bot, telegram_id: int,
                 "payload": {"channels": missing},
             }
 
-    # 3. Manual subscription
+    # 3. Manual subscription (enforced only when explicitly enabled)
     subscription = await get_subscription(db, telegram_id)
-    if subscription is None and REQUIRED_CHANNEL_IDS:
+    if subscription is None and MANDATORY_SUBSCRIPTION_ENABLED:
         # Manual subscription enforced only when configured
         return {"allowed": False, "action": "no_subscription",
                 "reason": "A valid subscription is required to access this content."}
