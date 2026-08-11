@@ -8,7 +8,7 @@ from __future__ import annotations
 from aiogram import Router, F
 from aiogram.types import Message
 
-from app.config import START_IMAGE
+from app.config import START_IMAGE, SEARCH_IMAGE
 from app.database.mongodb import get_db
 from app.database.repositories.misc import log_event
 from app.keyboards.main import home_keyboard, search_prompt_keyboard
@@ -52,7 +52,7 @@ async def cmd_search(message: Message) -> None:
     await log_event(db, "command", user_id=message.from_user.id, details={"value": "/search"})
     text = "🔎 Send Movie or Series name.\n\nOr use inline search: <b>@YourMovieBot Avengers</b>"
     try:
-        await message.answer_photo(photo="SEARCH_IMAGE", caption=text, reply_markup=search_prompt_keyboard())
+        await message.answer_photo(photo=SEARCH_IMAGE or None, caption=text, reply_markup=search_prompt_keyboard())
     except Exception:  # noqa: BLE001
         await message.answer(text, reply_markup=search_prompt_keyboard())
 
