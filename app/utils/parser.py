@@ -136,7 +136,13 @@ def parse_content(text: str) -> ParsedContent:
     for token in FORMAT_TOKENS:
         title = title.replace(token, " ")  # remove year occurrence
     title = re.sub(r"\b(480p|720p|1080p|2160p|4k)\b", "", title, flags=re.IGNORECASE)
-    title = re.sub(r"[.\-_]+", " ", title)
+    # Remove any 4-digit year so "Avengers Endgame 2019" matches TMDB "Avengers Endgame"
+    title = re.sub(r"\b(19\d{2}|20\d{2})\b", " ", title)
+    # Remove detected language words — they must not remain part of the title
+    for word in re.findall(r"\b[a-z]+\b", title):
+        if word in LANGUAGE_MAP:
+            title = title.replace(word, " ")
+    title = re.sub(r"[._\-]+", " ", title)
     title = re.sub(r"\s+", " ", title).strip()
     parsed.title = title
     parsed.normalized_title = normalize_title(title)
