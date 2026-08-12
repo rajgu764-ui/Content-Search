@@ -8,6 +8,9 @@ services:
     env_file:
       - .env
     environment:
+      # Docker network hostnames OVERRIDE the values in .env so the bot can
+      # reach the local mongo/redis containers (never use redis://localhost
+      # for REDIS_URL / MONGODB_URI when running with docker-compose).
       - MONGODB_URI=mongodb://mongo:27017
       - REDIS_URL=redis://redis:6379/0
     depends_on:

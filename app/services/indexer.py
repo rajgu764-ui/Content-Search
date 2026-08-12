@@ -12,7 +12,7 @@ from datetime import datetime, timezone
 from aiogram import Bot
 from aiogram.types import Message
 
-from app.config import INDEXER_CHANNEL_ID
+from app.config import DATABASE_CHANNEL, INDEXER_CHANNEL_ID
 from app.database.mongodb import get_db
 from app.database.repositories.content import (insert_content, upsert_episode,
                                                upsert_movie, upsert_series, upsert_file)
@@ -49,7 +49,7 @@ def get_indexer_stats() -> dict:
 
 async def index_message(bot: Bot, message: Message, channel_id: int | None = None) -> dict:
     """Index a single channel message. Returns outcome dict."""
-    target_channel = channel_id or message.chat.id or INDEXER_CHANNEL_ID
+    target_channel = channel_id or message.chat.id or DATABASE_CHANNEL or INDEXER_CHANNEL_ID
     caption = message.caption or message.text or ""
 
     parsed = parse_content(caption)

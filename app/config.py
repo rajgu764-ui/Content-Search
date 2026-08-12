@@ -79,6 +79,10 @@ MANDATORY_SUBSCRIPTION_ENABLED: bool = _env_bool("MANDATORY_SUBSCRIPTION_ENABLED
 #   VERIFIED_LOG_CHANNEL - verification completion event logs
 AUTH_CHANNEL: int = _env_int("AUTH_CHANNEL", 0)
 BIN_CHANNEL: int = _env_int("BIN_CHANNEL", 0)
+
+# Database channel: where the bot stores content files by default
+# (used by the indexer and content handlers when no per-file channel is set)
+DATABASE_CHANNEL: int = _env_int("DATABASE_CHANNEL", 0)
 LOG_CHANNEL: int = _env_int("LOG_CHANNEL", 0)
 PREMIUM_LOG_CHANNEL: int = _env_int("PREMIUM_LOG_CHANNEL", 0)
 VERIFIED_LOG_CHANNEL: int = _env_int("VERIFIED_LOG_CHANNEL", 0)

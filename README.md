@@ -111,6 +111,20 @@ All required indexes (unique `telegram_id`, compound episode index, etc.) are cr
 
 ---
 
+## Troubleshooting
+
+**`ConnectionError: Error -2 connecting to redis:6379. Name or service not known`**
+
+The bot cannot resolve the Redis hostname. Fixes:
+
+1. **`docker-compose` + `REDIS_URL=redis://localhost` in `.env`:** the `environment` block of `docker-compose.yml` automatically overrides `REDIS_URL` to `redis://redis:6379/0` (and `MONGODB_URI` to `mongodb://mongo:27017`) — leave those values in `.env` as they are when using Docker Compose.
+2. **Bot container deployed without the Redis service** (e.g., a PaaS running only the bot image): set `REDIS_URL` to a reachable Redis instance (e.g., Upstash Redis) in `.env`.
+3. **`TelegramConflictError: terminated by other getUpdates request`:** another instance of the same bot is running elsewhere. Only one polling instance can run per bot token.
+
+**Graceful Redis fallback (built in)**
+
+If Redis is unreachable, the bot automatically falls back to an **in-memory store** and keeps working. Rate limits are then disabled and caches/tokens are lost on restart, so connect Redis properly as soon as possible. A warning is logged at startup when fallback mode activates.
+
 ## Security
 
 - Secrets via `.env` only — never in code
