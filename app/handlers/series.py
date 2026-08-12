@@ -131,21 +131,38 @@ async def series_ep_quality(callback: CallbackQuery) -> None:
     })
     series = await get_series(db, series_id)
 
+    delivered = False
     if episode_doc:
         file_ref = await db.files.find_one({"content_id": episode_doc["_id"]})
         if file_ref:
-            await callback.bot.forward_message(
-                callback.message.chat.id,
-                from_chat_id=file_ref["telegram_channel_id"],
-                message_id=file_ref["telegram_message_id"],
-            )
+            try:
+                await callback.bot.forward_message(
+                    callback.message.chat.id,
+                    from_chat_id=file_ref["telegram_channel_id"],
+                    message_id=file_ref["telegram_message_id"],
+                )
+                delivered = True
+            except Exception:  # noqa: BLE001
+                delivered = False
 
     await log_event(db, "access", user_id=callback.from_user.id,
                     content_id=str(episode_doc["_id"]) if episode_doc else None,
-                    details={"quality": quality})
-    await callback.message.edit_text(
-        f"✅ <b>{series['title']}</b>\nSeason {season} • Episode {episode} • {quality}\n\nContent delivered.",
-    )
+                    details={"quality": quality, "file_missing": not delivered})
+
+    if delivered:
+        await callback.message.edit_text(
+            f"✅ <b>{series['title']}</b>\nSeason {season} • Episode {episode} • {quality}\n\nContent delivered.",
+        )
+    else:
+        await callback.message.edit_text(
+            "❌ <b>File Not Found</b>\n\n"
+            f"The <b>{quality}</b> file for <b>{series['title']}</b> "
+            f"Season {season} Episode {episode} is not available in the "
+            "database channel right now.\n\n"
+            "It may have been deleted, or the admin hasn't added it yet. "
+            "Please try another quality or ask the admin to upload the file.\n\n"
+            "Tip: you can also use /request to notify the admin.",
+        )
 
 
 @router.callback_query(F.data.startswith("series:ep_lang:"))

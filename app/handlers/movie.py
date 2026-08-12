@@ -95,21 +95,37 @@ async def movie_quality_select(callback: CallbackQuery) -> None:
     # Content available — deliver authorized Telegram reference
     file_ref = result["payload"].get("file")
     if file_ref:
-        await callback.bot.forward_message(
-            callback.message.chat.id,
-            from_chat_id=file_ref["telegram_channel_id"],
-            message_id=file_ref["telegram_message_id"],
-        )
-        await callback.answer()
-        await log_event(db, "access", user_id=callback.from_user.id, content_id=content_id,
-                        details={"quality": quality})
+        try:
+            await callback.bot.forward_message(
+                callback.message.chat.id,
+                from_chat_id=file_ref["telegram_channel_id"],
+                message_id=file_ref["telegram_message_id"],
+            )
+        except Exception:  # noqa: BLE001
+            # Message deleted from channel or channel access lost → file gone
+            file_ref = None
+
+    if not file_ref:
         await callback.message.edit_text(
-            f"✅ <b>{quality}</b> content delivered.\n\nEnjoy!",
+            "❌ <b>File Not Found</b>\n\n"
+            f"The <b>{quality}</b> file for this content is not available "
+            "in the database channel right now.\n\n"
+            "It may have been deleted, or the admin hasn't added it yet. "
+            "Please try another quality or ask the admin to upload the file.\n\n"
+            "Tip: you can also use /request to notify the admin.",
             reply_markup=back_keyboard("nav:home"),
         )
-    else:
-        await callback.message.edit_text("✅ Access granted. Content is available in the channel.",
-                                         reply_markup=back_keyboard("nav:home"))
+        await log_event(db, "access", user_id=callback.from_user.id, content_id=content_id,
+                        details={"quality": quality, "file_missing": True})
+        return
+
+    await callback.answer()
+    await log_event(db, "access", user_id=callback.from_user.id, content_id=content_id,
+                    details={"quality": quality})
+    await callback.message.edit_text(
+        f"✅ <b>{quality}</b> content delivered.\n\nEnjoy!",
+        reply_markup=back_keyboard("nav:home"),
+    )
 
 
 @router.callback_query(F.data.startswith("movie:quality:"))
