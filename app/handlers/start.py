@@ -120,7 +120,7 @@ async def noop_callback(callback: CallbackQuery) -> None:
 # TMDB-powered search (user just types a movie/series name)
 # ---------------------------------------------------------------------------
 
-@router.message(F.text)
+@router.message(F.text & ~F.text.startswith("/"))
 async def tmdb_search_message(message: Message) -> None:
     """
     When the user types free text (and is not awaiting a request), run a
