@@ -71,7 +71,19 @@ async def get_redis() -> Redis | None:
     if _redis_unreachable:
         return None
     if _redis is None:
-        _redis = Redis.from_url(REDIS_URL, decode_responses=True)
+        if not REDIS_URL:
+            logger.warning("REDIS_URL is empty — falling back to in-memory storage.")
+            _redis_unreachable = True
+            return None
+        try:
+            _redis = Redis.from_url(REDIS_URL, decode_responses=True)
+        except (ValueError, TypeError) as exc:
+            logger.warning("Invalid REDIS_URL (%s) — %s. Falling back to in-memory storage. "
+                           "Please set a complete Redis connection URL (e.g. "
+                           "redis://default:PASSWORD@host:PORT).", REDIS_URL, exc)
+            _redis_unreachable = True
+            _redis = None
+            return None
         try:
             await _redis.ping()
         except RedisError as exc:
