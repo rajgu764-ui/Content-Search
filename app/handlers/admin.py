@@ -326,6 +326,50 @@ async def admin_settings_maintenance(callback: CallbackQuery) -> None:
     await admin_settings(callback)
 
 
+@router.callback_query(F.data == "admin:settings:languages")
+async def admin_settings_languages(callback: CallbackQuery) -> None:
+    if not await _require_admin(callback):
+        return
+    from app.config import LANGUAGES
+    await callback.message.edit_text(
+        "🌐 <b>Enabled Languages</b>\n\n" + "\n".join(f"• {lang}" for lang in LANGUAGES),
+        reply_markup=admin_main_keyboard(),
+    )
+
+
+@router.callback_query(F.data == "admin:settings:ratelimits")
+async def admin_settings_ratelimits(callback: CallbackQuery) -> None:
+    if not await _require_admin(callback):
+        return
+    from app.config import (RATE_LIMIT_SEARCH_PER_MINUTE, RATE_LIMIT_REQUEST_PER_HOUR,
+                            RATE_LIMIT_CALLBACK_PER_MINUTE, VERIFICATION_RATE_LIMIT_ATTEMPTS,
+                            VERIFICATION_RATE_LIMIT_WINDOW_SECONDS)
+    window_min = VERIFICATION_RATE_LIMIT_WINDOW_SECONDS // 60
+    text = ("⏱ <b>Current Rate Limits</b>\n\n"
+            f"🔎 Search: {RATE_LIMIT_SEARCH_PER_MINUTE}/min\n"
+            f"📩 Requests: {RATE_LIMIT_REQUEST_PER_HOUR}/hour\n"
+            f"🖱️ Callbacks: {RATE_LIMIT_CALLBACK_PER_MINUTE}/min\n"
+            f"🔐 Verification: {VERIFICATION_RATE_LIMIT_ATTEMPTS} attempts / {window_min} min")
+    await callback.message.edit_text(text, reply_markup=admin_main_keyboard())
+
+
+@router.callback_query(F.data == "admin:settings:req_channels")
+async def admin_settings_req_channels(callback: CallbackQuery) -> None:
+    if not await _require_admin(callback):
+        return
+    from app.database.repositories.access import get_required_channels
+    db = await get_db()
+    channels = await get_required_channels(db)
+    lines = ["📢 <b>Required Channels</b>\n"]
+    if channels:
+        for c in channels:
+            lines.append(f"• {c.get('title', c.get('channel_id', '?'))} — "
+                         f"{'✅' if c.get('enabled', True) else '❌'}")
+    else:
+        lines.append("No required channels configured. Add channels from Admin Panel → Channels.")
+    await callback.message.edit_text("\n".join(lines), reply_markup=admin_main_keyboard())
+
+
 @router.callback_query(F.data == "admin:system")
 async def admin_system(callback: CallbackQuery) -> None:
     if not await _require_admin(callback):

@@ -146,3 +146,21 @@ async def series_ep_quality(callback: CallbackQuery) -> None:
     await callback.message.edit_text(
         f"✅ <b>{series['title']}</b>\nSeason {season} • Episode {episode} • {quality}\n\nContent delivered.",
     )
+
+
+@router.callback_query(F.data.startswith("series:ep_lang:"))
+async def series_ep_lang(callback: CallbackQuery) -> None:
+    # series:ep_lang:{series_id}:{season}:{episode}:{language}
+    parts = callback.data.split(":")
+    series_id, season, episode, language = parts[2], int(parts[3]), int(parts[4]), parts[5]
+    series = await get_series(db := await get_db(), series_id)
+    if not series:
+        await callback.answer("Episode not found.", show_alert=True)
+        return
+    episode_doc = await db.episodes.find_one({
+        "series_id": series_id, "season_number": season, "episode_number": episode,
+    })
+    await callback.answer(f"🌐 Language set to {language}", show_alert=True)
+    await log_event(db, "search_select", user_id=callback.from_user.id,
+                    content_id=str(episode_doc["_id"]) if episode_doc else None,
+                    details={"language": language})

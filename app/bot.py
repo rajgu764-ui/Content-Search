@@ -14,6 +14,7 @@ from aiogram.enums import ParseMode
 
 from app.config import (BOT_MODE, BOT_TOKEN, POLLING_ALLOWED_UPDATES,
                         POLLING_DROP_PENDING_UPDATES, WEBHOOK_PATH, WEBHOOK_URL)
+from app import config as _app_config
 from app.database.mongodb import close_db, create_indexes
 from app.handlers import (admin, commands, episode, inline, movie, request,
                           series, subscription, verification)
@@ -51,7 +52,9 @@ def build_dispatcher() -> Dispatcher:
 
 async def on_startup(bot: Bot) -> None:
     await create_indexes()
-    logger.info("Bot started as @%s", (await bot.get_me()).username)
+    me = await bot.get_me()
+    _app_config.BOT_USERNAME = me.username or _app_config.BOT_USERNAME or me.first_name
+    logger.info("Bot started as @%s", _app_config.BOT_USERNAME)
 
     if BOT_MODE == "webhook" and WEBHOOK_URL:
         await bot.set_webhook(

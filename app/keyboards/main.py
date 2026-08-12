@@ -40,16 +40,6 @@ def back_keyboard(callback: str = "nav:home") -> InlineKeyboardMarkup:
     ])
 
 
-def pagination_keyboard(prefix: str, page: int, has_next: bool) -> InlineKeyboardMarkup:
-    row = []
-    if page > 1:
-        row.append(InlineKeyboardButton(text="◀️ Prev", callback_data=f"{prefix}:page:{page - 1}"))
-    row.append(InlineKeyboardButton(text=f"{page}", callback_data="noop"))
-    if has_next:
-        row.append(InlineKeyboardButton(text="Next ▶️", callback_data=f"{prefix}:page:{page + 1}"))
-    return InlineKeyboardMarkup(inline_keyboard=[row])
-
-
 def join_channels_keyboard(channels: list[dict]) -> InlineKeyboardMarkup:
     keyboard = []
     for channel in channels:

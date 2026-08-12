@@ -33,19 +33,3 @@ def language_keyboard(content_id: str, languages: list[str]) -> InlineKeyboardMa
     rows.append([InlineKeyboardButton(text="🔙 Back", callback_data=f"movie:quality:{content_id}")])
     return InlineKeyboardMarkup(inline_keyboard=rows)
 
-
-def browsing_keyboard(content_type: str, page: int, filters: list[str] | None = None) -> InlineKeyboardMarkup:
-    keyboard = []
-    if filters:
-        keyboard.append([
-            InlineKeyboardButton(text=f"🔎 {f.title()}", callback_data=f"{content_type}:filter:{f}")
-            for f in filters
-        ])
-    row = []
-    if page > 1:
-        row.append(InlineKeyboardButton(text="◀️", callback_data=f"{content_type}:browse:{page - 1}"))
-    row.append(InlineKeyboardButton(text=f"Page {page}", callback_data="noop"))
-    row.append(InlineKeyboardButton(text="▶️", callback_data=f"{content_type}:browse:{page + 1}"))
-    keyboard.append(row)
-    keyboard.append([InlineKeyboardButton(text="🏠 Home", callback_data="nav:home")])
-    return InlineKeyboardMarkup(inline_keyboard=keyboard)

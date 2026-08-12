@@ -58,3 +58,14 @@ def episode_details_keyboard(series_id: str, season: int, episode: int,
         ])
     keyboard.append([InlineKeyboardButton(text="🔙 Episodes", callback_data=f"series:season:{series_id}:{season}")])
     return InlineKeyboardMarkup(inline_keyboard=keyboard)
+
+
+def episode_quality_keyboard(series_id: str, season: int, episode: int,
+                             qualities: list[str], language: str | None = None) -> InlineKeyboardMarkup:
+    """Quality selection for an episode (after language chosen)."""
+    keyboard = [[
+        InlineKeyboardButton(text=f"🎞️ {q}", callback_data=f"series:ep_quality:{series_id}:{season}:{episode}:{q}")
+        for q in qualities[:4]
+    ]]
+    keyboard.append([InlineKeyboardButton(text="🔙 Back", callback_data=f"series:episode:{series_id}:{season}:{episode}")])
+    return InlineKeyboardMarkup(inline_keyboard=keyboard)

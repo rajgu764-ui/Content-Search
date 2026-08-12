@@ -52,6 +52,9 @@ SUPPORT_CHAT_ID: int = _env_int("SUPPORT_CHAT_ID", 0)
 
 BOT_NAME: str = _env("BOT_NAME", "MovieSearchBot")
 
+# Resolved once at startup via get_me (falls back to BOT_NAME)
+BOT_USERNAME: str = _env("BOT_USERNAME", "")
+
 # Bot mode: "polling" or "webhook"
 BOT_MODE: str = _env("BOT_MODE", "polling").lower()
 WEBHOOK_URL: str = _env("WEBHOOK_URL", "")
