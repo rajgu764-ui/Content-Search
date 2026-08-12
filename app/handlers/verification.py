@@ -55,7 +55,14 @@ async def verify_start(callback: CallbackQuery) -> None:
     text = ("🔐 <b>Verification Required</b>\n\n"
             "Tap the button below to complete verification.\n"
             "Verification is valid for 24 hours.")
-    await callback.message.edit_text(text, reply_markup=verify_now_keyboard(ver["url"]))
+    kb = verify_now_keyboard(ver["url"])
+    try:
+        if callback.message.text:
+            await callback.message.edit_text(text, reply_markup=kb)
+        else:
+            await callback.message.answer(text, reply_markup=kb)
+    except Exception:  # noqa: BLE001
+        await callback.message.answer(text, reply_markup=kb)
 
 
 @router.callback_query(F.data == "access:check_channels")

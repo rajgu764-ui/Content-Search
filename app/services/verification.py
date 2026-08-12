@@ -55,16 +55,25 @@ async def start_verification(db, telegram_id: int, callback_base_url: str) -> di
     await store_verification_token(token, data, ttl=VERIFICATION_TOKEN_TTL_SECONDS)
 
     # Verify link handled by the FastAPI server
-    verify_url = f"{callback_base_url.rstrip('/')}/verify/{token}"
+    base = (callback_base_url or "").strip().rstrip("/")
+    if not base or not base.startswith("http"):
+        # No verification web server configured — return the raw token URL
+        # so the handler can still show something useful instead of crashing.
+        return {"token": token, "url": f"https://t.me/?start=verify_{token}"}
+
+    verify_url = f"{base}/verify/{token}"
 
     # Shortener (pluggable, optional)
     final_url = verify_url
     if SHORTENER_API_URL and SHORTENER_API_KEY:
-        from app.services.shortener import create_short_url
-        shortened = await create_short_url(verify_url)
-        if shortened:
-            final_url = shortened
-            await _store_shortener_link(db, token, shortened, verify_url)
+        try:
+            from app.services.shortener import create_short_url
+            shortened = await create_short_url(verify_url)
+            if shortened:
+                final_url = shortened
+                await _store_shortener_link(db, token, shortened, verify_url)
+        except Exception:  # noqa: BLE001 — shortener failure must not break verification
+            pass
 
     return {"token": token, "url": final_url}
 
